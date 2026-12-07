@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="The first Christian missionary to every continent, region and country, as clickable coloured blocks.">
+<title>Mission Atlas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px)}img{max-width:100%}[hidden]{display:none!important}
+/* VOICE work: a reference atlas that grows layer by layer
+   IDEA an icicle of coloured blocks: continent, region, country, read left to right like a family tree on its side
+   PICTURE the block chart itself, every block clickable for its first missionary
+   COLOUR white ground, near-black ink; gold Catholic, antique gold pre-schism, blue Protestant, purple Church of the East, red Orthodox, hatched grey not yet researched
+   TYPE Spectral (display) + Inter (text)
+   LAYOUT title and tallies on top, legend, then the full-width block chart; popover beside a block on desktop, bottom sheet on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#15171a,#eceae4);--mute:light-dark(#5d636b,#a3a8ae);--rule:light-dark(#e3e1dc,#2b2f34);--panel:light-dark(#ffffff,#1b1e22);--gap:light-dark(#ffffff,#121417);--todo:light-dark(#eceae5,#24272b);--todo2:light-dark(#e2dfd8,#2c3034);--pre:#7d611a;--cat:#e8b007;--pro:#2f5fa8;--coe:#7a3f8f;--orth:#b3261e;--rowh:38px;--w0:96px;--w1:168px;--w2:168px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
+h1{font:700 clamp(30px,4.4vw,46px)/1.05 Spectral,Georgia,serif;letter-spacing:-.02em;margin:0 0 10px;max-width:22ch}
+.lede{color:var(--mute);margin:0 0 18px;max-width:64ch}
+.tally{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 14px}
+.tally div{border-top:3px solid var(--c);padding-top:6px;min-width:7em}
+.tally b{display:block;font:700 28px/1 Spectral,Georgia,serif;font-variant-numeric:tabular-nums}
+.tally span{font-size:13px;color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-bottom:12px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-2px}
+.legend i.todo{background:repeating-linear-gradient(45deg,var(--todo) 0 4px,var(--todo2) 4px 8px)}
+.legend i.disp{background:transparent;border:2px dashed var(--ink)}
+.heads{display:flex;font-size:12px;font-weight:600;color:var(--mute);margin-bottom:4px}
+.heads span:nth-child(1){width:var(--w0)}.heads span:nth-child(2){width:var(--w1)}.heads span:nth-child(3){width:var(--w2)}
+.chart{display:flex;flex-direction:column}
+.node{display:flex;height:calc(var(--rows)*var(--rowh))}
+.kids{display:flex;flex-direction:column;flex:1}
+.blk{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;justify-content:center;padding:4px 8px;border:1px solid var(--gap);border-radius:4px;overflow:hidden;line-height:1.2;position:relative}
+.blk:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+.blk:hover{filter:brightness(1.08)}
+.blk.d0{width:var(--w0);font-weight:600;font-size:14px}
+.blk.d1{width:var(--w1);font-weight:600;font-size:13px}
+.blk.d2{width:var(--w2)}
+.blk.d2:not(.leaf) .nm{white-space:normal}
+.blk.leaf{flex:1;width:auto}
+.blk .nm{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blk.d1 .nm,.blk.d0 .nm{white-space:normal}
+.blk .wh{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400}
+.t-pre{background:var(--pre);color:#fff}.t-cat{background:var(--cat);color:#1d1600}.t-pro{background:var(--pro);color:#fff}.t-coe{background:var(--coe);color:#fff}.t-orth{background:var(--orth);color:#fff}
+.t-todo{background:repeating-linear-gradient(45deg,var(--todo) 0 6px,var(--todo2) 6px 12px);color:var(--mute);cursor:default}
+.t-none{background:var(--todo);color:var(--mute);cursor:default}
+.disp::after{content:"";position:absolute;inset:3px;border:2px dashed currentColor;border-radius:3px;opacity:.55;pointer-events:none}
+.pop{position:absolute;z-index:10;width:min(380px,calc(100vw - 32px));background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:10px;padding:16px 18px;box-shadow:0 8px 28px rgba(0,0,0,.18)}
+.pop h3{font:700 22px/1.15 Spectral,Georgia,serif;margin:6px 0 4px;padding-right:36px}
+.pop .path{font-size:12px;color:var(--mute);margin:0 0 8px}
+.pop .who{font-weight:600;margin:0 0 6px}
+.pop p{margin:0 0 8px;font-size:15px}
+.pop .src{font-size:13px;color:var(--mute);margin:0}
+.pop .x{all:unset;position:absolute;top:8px;right:8px;width:40px;height:40px;display:grid;place-items:center;border-radius:8px;cursor:pointer;font-size:22px;color:var(--mute)}
+.pop .x:hover{background:var(--todo)}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.pill.q{border:1px solid var(--rule)}
+.method{margin:0 0 20px;padding:14px 16px;border:1px solid var(--rule);border-radius:8px;max-width:78ch}
+.method h2,.bib h2{font:700 20px/1.2 Spectral,Georgia,serif;margin:0 0 8px}
+.method p{margin:0 0 8px;font-size:15px}.method p:last-child{margin:0}
+.bib ul{margin:0;padding-left:18px;font-size:15px;max-width:78ch}.bib li{margin-bottom:4px}
+.bib a{color:inherit}
+.note{font-size:13px;color:var(--mute);margin-top:14px;max-width:70ch}
+@media(max-width:640px){:root{--w0:68px;--w1:104px;--w2:96px;--rowh:40px}.blk{padding:4px 6px}.blk.d0{font-size:12px}.blk.d1 .nm{font-size:12px}.blk .wh{display:none}.blk.leaf .nm{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:12px}.pop{position:fixed;left:0!important;right:0;bottom:0;top:auto!important;width:auto;border-radius:14px 14px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));max-height:70vh;overflow:auto}}
+</style>
+
+</head>
+<body>
+<section class="band">
+  <h1>The first missionary to every continent, region and country</h1>
+  <p class="lede">Each block is coloured by the tradition of the first person known to have gone there to make converts. Tap any block for who, when and the sources.</p>
+  <div class="method">
+    <h2>How to read this</h2>
+    <p><b>First missionary</b> means the first person known to have gone to a place to convert the people living there. Chaplains to soldiers, sailors or settlers don't count, unless there was no native population to convert (uninhabited islands, or peoples already gone), in which case the first clergy to the settled population count.</p>
+    <p><b>Colours.</b> Before 1054 the undivided Church is counted as Catholic. Missions sent by a church after it had separated take that church's colour: the Church of the East after 424, the Oriental Orthodox after 451. Orthodox covers both Eastern and Oriental.</p>
+    <p><b>Confidence.</b> Documented: a contemporary or near-contemporary record. Tradition: a later account kept by the local Church or nation. Disputed (dashed outline): a chaplain's Mass, a passing visit, an unnamed founder, or a rival claim; the first lasting mission is given in the details.</p>
+  </div>
+  <div class="tally" id="tally"></div>
+  <div class="legend" id="legend"></div>
+  <div class="heads"><span>Continent</span><span>Region</span><span>Country</span><span>State or division</span></div>
+  <div class="chart" id="chart"></div>
+  <p class="note">States and divisions are shown for the United Kingdom (nations, and England by Anglo-Saxon kingdom), the United States, Canada and Australia.</p>
+</section>
+
+<section class="band bib">
+  <h2>Main sources</h2>
+  <ul>
+    <li><i>The Catholic Encyclopedia</i> (1913), cited by article: <a href="https://www.newadvent.org/cathen/">newadvent.org/cathen</a></li>
+    <li>Eusebius, <i>Church History</i>; Rufinus, <i>Church History</i>; Irenaeus, <i>Against Heresies</i>: <a href="https://www.newadvent.org/fathers/">newadvent.org/fathers</a></li>
+    <li>Bede, <i>Ecclesiastical History of the English People</i></li>
+    <li>Kevin Kenny (ed.), <i>The Catholic Church in Tropical Africa 1445-1850</i> (1983)</li>
+    <li><i>Dictionary of African Christian Biography</i>: <a href="https://dacb.org">dacb.org</a></li>
+    <li><i>Australian Dictionary of Biography</i>: <a href="https://adb.anu.edu.au">adb.anu.edu.au</a></li>
+    <li><i>Dictionary of Canadian Biography</i>: <a href="http://www.biographi.ca">biographi.ca</a></li>
+    <li><i>Te Ara, Encyclopedia of New Zealand</i>: <a href="https://teara.govt.nz">teara.govt.nz</a></li>
+    <li>J. E. Hutton, <i>A History of Moravian Missions</i> (1922); Richard Lovett, <i>History of the London Missionary Society</i> (1899)</li>
+    <li>Alphonse Mingana, <i>The Early Spread of Christianity in Central Asia and the Far East</i> (1925); <i>Synodicon Orientale</i></li>
+    <li>R. G. Thwaites (ed.), <i>The Jesuit Relations and Allied Documents</i> (1896-1901)</li>
+  </ul>
+  <p class="note">Each block's popover gives its own sources. Entries marked Wikipedia rest on that alone and are the first to check. Compiled December 2026.</p>
+</section>
+<div class="pop" id="pop" hidden role="dialog" aria-modal="false" aria-labelledby="pop-h"></div>
+
+<script>
+{
+const T={pre:"Catholic (pre-schism)",cat:"Catholic",pro:"Protestant",coe:"Church of the East",orth:"Orthodox (Eastern or Oriental)"};
+const mk=a=>a.map(r=>({grp:r[0],name:r[1],who:r[2],date:r[3],t:r[4],conf:r[5],n:r[6],notes:r[7],src:r[8]}));
+const CONT=mk([["", "Asia", "The Apostles, sent out from Jerusalem; St Thomas furthest east, to India", "c. AD 33", "pre", "Documented", 48, "Christianity began here, so the first missionaries are the Apostles themselves.", "Acts 2; Acts 8"],
+["", "Africa", "The Ethiopian eunuch, baptised by St Philip; St Mark as founder of the Church of Alexandria", "c. AD 34", "pre", "Tradition", 54, "The eunuch is the first African Christian to carry the faith home; Mark the first founder of an organised church.", "Acts 8:26-39; Eusebius, Church History II.16"],
+["", "Europe", "St Paul, with Silas, Timothy and Luke, at Philippi", "c. AD 49-50", "pre", "Documented", 44, "The Macedonian vision, then Lydia's baptism. Traditions put St James in Spain and St Peter in Rome earlier; Paul is the first documented.", "Acts 16:9-15"],
+["", "Americas", "Priests sent to Greenland with Leif Erikson by King Olaf Tryggvason", "c. AD 1000", "pre", "Tradition", 35, "First lasting mission: Fr Bernardo Boil and Fr Ramón Pané, 1493.", "Saga of Erik the Red"],
+["", "Oceania", "Franciscans with Álvaro de Mendaña, Solomon Islands", "1568", "cat", "Disputed", 14, "Short-lived. First lasting: Fr Diego Luis de San Vitores SJ, Guam, 1668.", "Amherst and Thomson (eds), The Discovery of the Solomon Islands (1901)"],
+["", "Antarctica", "Fr William Menster, US Navy chaplain", "1947", "cat", "Documented", 0, "No native people, so no mission as such. He said the first Mass and consecrated the continent.", "Drury, History of the Chaplain Corps, United States Navy (1948)"]]);
+const REG=mk([["Asia", "Western Asia", "The Apostles at Pentecost; St Philip first to preach beyond Jerusalem, in Samaria", "c. AD 33-34", "pre", "Documented", 18, "Philip to Samaria, then Peter to Caesarea.", "Acts 2; Acts 8:4-25; Acts 10"],
+["Asia", "Southern Asia", "St Thomas the Apostle, at Taxila and then in Kerala", "c. AD 40s-52", "pre", "Tradition", 9, "Kept by the St Thomas Christians; later served by the Church of the East.", "Acts of Thomas; Eusebius, Church History III.1"],
+["Asia", "Central Asia", "Bar Shabba, founder of the see of Merv", "c. AD 350", "pre", "Tradition", 5, "Merv's bishop is attested in 424. The see passed to the Church of the East.", "Chronicle of Seert; Synodicon Orientale"],
+["Asia", "Eastern Asia", "Alopen, of the Church of the East, at Chang'an", "AD 635", "coe", "Documented", 5, "First Catholic: John of Montecorvino OFM, Khanbaliq, 1294.", "Xi'an Stele (781)"],
+["Asia", "South-eastern Asia", "Fr Pedro de Valderrama, chaplain to Magellan, baptised Rajah Humabon and some 800 Cebuanos", "April 1521", "cat", "Documented", 11, "First lasting mission: Augustinians with Legazpi, 1565.", "Pigafetta, Report on the First Voyage around the World"],
+["Africa", "Northern Africa", "The Ethiopian eunuch, baptised by St Philip; St Mark at Alexandria", "c. AD 34", "pre", "Tradition", 6, "Acts' 'Ethiopia' is Kush, in modern Sudan.", "Acts 8:26-39; Irenaeus, Against Heresies III.12.8; Eusebius, Church History II.16"],
+["Africa", "Eastern Africa", "St Frumentius, consecrated first bishop of Aksum by St Athanasius", "c. AD 330-340", "pre", "Documented", 18, "Before Chalcedon (451).", "Rufinus, Church History I.9"],
+["Africa", "Middle Africa", "Portuguese priests in Kongo; the Manikongo baptised as João I", "1491", "cat", "Documented", 9, "His son Afonso I made Kongo a Catholic kingdom.", "Kenny, The Catholic Church in Tropical Africa (1983); Thornton, 'The Development of an African Catholic Church in the Kingdom of Kongo' (1984)"],
+["Africa", "Southern Africa", "Georg Schmidt, Moravian, among the Khoikhoi", "1737", "pro", "Documented", 5, "Dutch Reformed chaplains served colonists from 1652, which does not count.", "Dictionary of African Christian Biography; South African History Online"],
+["Africa", "Western Africa", "Portuguese clergy; first mission proper to Benin", "1445 Mass; 1515 Benin", "cat", "Disputed", 16, "Fr Polono de Lagos said the first Mass at Cape Verde in 1445, as a chaplain.", "Kenny, The Catholic Church in Tropical Africa (1983); Ryder, Benin and the Europeans 1485-1897 (1969)"],
+["Europe", "Southern Europe", "St Paul; Lydia baptised at Philippi", "c. AD 49-50", "pre", "Documented", 15, "Traditions put St James in Spain and St Peter in Rome earlier; Paul is the first documented.", "Acts 16; Suetonius, Claudius 25"],
+["Europe", "Eastern Europe", "St Andrew the Apostle, in Scythia", "1st century", "pre", "Tradition", 10, "First documented mission: Sts Cyril and Methodius to Great Moravia, 863.", "Origen, in Eusebius, Church History III.1"],
+["Europe", "Western Europe", "St Pothinus, first bishop of Lyon, sent from Asia Minor", "Before AD 177", "pre", "Documented", 9, "Martyred in 177 aged over ninety.", "Eusebius, Church History V.1"],
+["Europe", "Northern Europe", "St Ninian, to the southern Picts", "c. AD 397", "pre", "Tradition", 10, "First documented: Palladius, sent by Pope Celestine I to the Irish, 431.", "Bede, Ecclesiastical History III.4; Prosper of Aquitaine, Chronicle"],
+["Americas", "Northern America", "Priests sent to Greenland with Leif Erikson", "c. AD 1000", "pre", "Tradition", 2, "Bishop Eric Gnupsson sailed for Vinland in 1121.", "Saga of Erik the Red; Icelandic Annals"],
+["Americas", "Caribbean", "Fr Bernardo Boil and Fr Ramón Pané, on Columbus's second voyage", "1493-94", "cat", "Documented", 13, "Pané lived among the Taíno and saw the first baptism in 1496.", "Dussel (ed.), The Church in Latin America 1492-1992 (1992); Pané's Account"],
+["Americas", "Central America", "Fr Juan de Quevedo OFM, first bishop of Santa María la Antigua del Darién", "1513", "cat", "Disputed", 8, "First mainland diocese, covering Panama, though the town lies in modern Colombia. A chaplain had said Mass at Trujillo, Honduras, in 1502.", "History of Panama (Wikipedia); Restrepo Posada, Arquidiócesis de Bogotá (1961)"],
+["Americas", "South America", "Dominicans under Fr Antonio de Montesinos, at Cumaná", "Late 1513", "cat", "Documented", 12, "Fr Henrique de Coimbra said Mass in Brazil in 1500, as chaplain only.", "Pedro de Córdoba (Wikipedia)"],
+["Oceania", "Melanesia", "Franciscans with Álvaro de Mendaña, Solomon Islands", "1568", "cat", "Disputed", 4, "Short-lived.", "Amherst and Thomson (eds), The Discovery of the Solomon Islands (1901)"],
+["Oceania", "Micronesia", "Fr Diego Luis de San Vitores SJ, Guam", "1668", "cat", "Documented", 5, "Martyred 1672; beatified 1985.", "Catholic Encyclopedia (1913)"],
+["Oceania", "Polynesia", "Frs Gerónimo Clota and Narciso González OFM, Tahiti", "1774-75", "cat", "Documented", 3, "Abandoned within a year. First lasting: LMS, 1797.", "Corney (ed.), The Quest and Occupation of Tahiti by Emissaries of Spain (1913-19)"],
+["Oceania", "Australia and New Zealand", "Rev Samuel Marsden, CMS, Bay of Islands", "Christmas Day 1814", "pro", "Documented", 2, "Rev Richard Johnson (1788) was a chaplain only.", "Te Ara, Encyclopedia of New Zealand"],
+["Antarctica", "Antarctica", "Fr William Menster, US Navy chaplain", "1947", "cat", "Documented", 0, "No states and no native people.", "Drury, History of the Chaplain Corps, United States Navy (1948)"]]);
+const P="pre",C="cat",X="pro";
+const CTRY=mk([["Northern Africa", "Sudan", "The Ethiopian eunuch, returning to Kush", "c. AD 34", "pre", "Tradition", 1, "First documented mission: Julian, Miaphysite, to Nobadia in 543.", "Acts 8; Irenaeus; John of Ephesus"],
+["Northern Africa", "Libya", "St Mark, in the Pentapolis of Cyrenaica", "c. AD 40-60", "pre", "Tradition", 1, "Coptic tradition makes Mark a native of Cyrene.", "Coptic Synaxarium; Acts 2:10"],
+["Northern Africa", "Egypt", "St Mark the Evangelist, at Alexandria", "c. AD 42-60", "pre", "Tradition", 1, "Eusebius records Mark as the first sent to Egypt.", "Eusebius, Church History II.16"],
+["Northern Africa", "Tunisia", "Unnamed; first record the Scillitan Martyrs", "Church by AD 180", "pre", "Documented", 1, "Founder of the church at Carthage not recorded.", "Acts of the Scillitan Martyrs"],
+["Northern Africa", "Algeria", "Unnamed; Numidian bishops at Carthage", "c. AD 200-220", "pre", "Documented", 1, "Evangelised from Carthage.", "Cyprian, Letter 71"],
+["Northern Africa", "Morocco", "Unnamed; first record St Marcellus, martyred at Tangier", "By AD 298", "pre", "Documented", 1, "Missionary unrecorded.", "Acts of St Marcellus"],
+["Eastern Africa", "Ethiopia", "St Frumentius, first bishop of Aksum", "c. AD 330-340", "pre", "Documented", 1, "King Ezana converted.", "Rufinus, Church History I.9"],
+["Eastern Africa", "Eritrea", "St Frumentius, as bishop of Aksum", "c. AD 330-340", "pre", "Documented", 1, "Aksum covered the Eritrean highlands.", "Rufinus, Church History I.9"],
+["Eastern Africa", "Tanzania", "Portuguese Augustinians on Zanzibar", "c. 1499", "cat", "Disputed", 1, "Lasting: Fr Fava, Zanzibar 1860; Holy Ghost Fathers, Bagamoyo 1868.", "Catholic Encyclopedia (1913), 'Zanzibar'"],
+["Eastern Africa", "Madagascar", "Unnamed Portuguese religious, south-east coast", "c. 1540", "cat", "Disputed", 1, "Massacred. Lazarist Fr Nacquart, Fort-Dauphin 1648.", "Catholic Encyclopedia (1913), 'Madagascar'"],
+["Eastern Africa", "Mozambique", "Fr Gonçalo da Silveira SJ, Inhambane", "1560", "cat", "Documented", 1, "Dominican chaplains at Sofala from 1506.", "Kenny, The Catholic Church in Tropical Africa (1983); Dictionary of African Christian Biography"],
+["Eastern Africa", "Zimbabwe", "Fr Gonçalo da Silveira SJ, baptised the Monomotapa", "1561", "cat", "Documented", 1, "Martyred March 1561.", "Kenny, The Catholic Church in Tropical Africa (1983); Dictionary of African Christian Biography"],
+["Eastern Africa", "Kenya", "Portuguese Augustinians at Mombasa", "c. 1567", "cat", "Documented", 1, "600 converts by 1597. First Protestant: Krapf, CMS, 1844.", "Catholic Church in Kenya (Wikipedia); Dictionary of African Christian Biography"],
+["Eastern Africa", "Mauritius", "Lazarists with French settlers", "1722", "cat", "Tradition", 1, "Uninhabited before settlement. With no native population, the first clergy to the settled population count.", "Catholic Encyclopedia (1913)"],
+["Eastern Africa", "Zambia", "Portuguese Dominicans along the Zambezi", "1730", "cat", "Disputed", 1, "Jesuits 1879; Arnot (Brethren) 1882; Coillard 1885.", "Catholic Church in Zambia (Wikipedia)"],
+["Eastern Africa", "Comoros", "French Catholic priests from Mayotte", "Mid-19th century", "cat", "Disputed", 1, "No named founder found.", "Christianity in the Comoros (Wikipedia)"],
+["Eastern Africa", "South Sudan", "Fr Ignaz Knoblecher, Gondokoro", "1851", "cat", "Documented", 1, "Nubian churches never reached this far south.", "Catholic Encyclopedia (1913), 'Central Africa'"],
+["Eastern Africa", "Seychelles", "Fr Léon des Avanchers OFM Cap", "1851", "cat", "Tradition", 1, "Uninhabited before 1770. With no native population, the first clergy to the settled population count.", "Catholic Church in Seychelles (Wikipedia)"],
+["Eastern Africa", "Malawi", "Bishop Charles Mackenzie, UMCA, Magomero", "1861", "pro", "Documented", 1, "Anglican. Catholic Montfort Fathers 1901.", "Dictionary of African Christian Biography"],
+["Eastern Africa", "Uganda", "Shergold Smith and C. T. Wilson, CMS", "June 1877", "pro", "Documented", 1, "White Fathers followed in February 1879.", "Dictionary of African Christian Biography"],
+["Eastern Africa", "Burundi", "White Fathers at Rumonge", "1879", "cat", "Documented", 1, "Abandoned 1881; lasting from 1898.", "Catholic Church in Burundi (Wikipedia)"],
+["Eastern Africa", "Djibouti", "French Capuchins", "1885", "cat", "Documented", 1, "", "Catholic Church in Djibouti (Wikipedia)"],
+["Eastern Africa", "Somalia", "Capuchins in the north", "1891", "cat", "Documented", 1, "Expelled 1910. Trinitarians in the south from 1903.", "New Catholic Encyclopedia"],
+["Eastern Africa", "Rwanda", "White Fathers under Bishop Hirth, Save", "1900", "cat", "Documented", 1, "German Lutherans followed in 1907.", "Catholic Church in Rwanda (Wikipedia)"],
+["Middle Africa", "Angola", "Portuguese priests; the Manikongo baptised at Mbanza Kongo", "1491", "cat", "Documented", 1, "The Kongo capital lies in modern Angola.", "Kenny, The Catholic Church in Tropical Africa (1983)"],
+["Middle Africa", "DR Congo", "The Kongo mission; Afonso baptised as governor of Nsundi", "1491", "cat", "Documented", 1, "Nsundi lay in modern Bas-Congo.", "Kenny, The Catholic Church in Tropical Africa (1983)"],
+["Middle Africa", "São Tomé and Príncipe", "Clergy with the first settlers", "1493", "cat", "Tradition", 1, "Uninhabited before settlement. With no native population, the first clergy to the settled population count.", "Catholic Church in São Tomé and Príncipe (Wikipedia)"],
+["Middle Africa", "Republic of the Congo", "Missionaries sent to Loango by King Diogo I of Kongo", "c. 1545-61", "cat", "Documented", 1, "Capuchins baptised the king of Loango in 1663.", "Kingdom of Loango (Wikipedia)"],
+["Middle Africa", "Equatorial Guinea", "Portuguese clergy on Annobón", "16th century", "cat", "Disputed", 1, "Bioko: Jamaican Baptists 1841; Jesuits 1858.", "Kenny, The Catholic Church in Tropical Africa (1983)"],
+["Middle Africa", "Gabon", "Italian Capuchins", "17th century", "cat", "Disputed", 1, "Lasting: ABCFM 1842; Holy Ghost Fathers 1844.", "Christianity in Gabon (Wikipedia)"],
+["Middle Africa", "Chad", "Capuchins", "1663", "cat", "Disputed", 1, "Thin record. First lasting: Baptist Mid-Missions 1925 (Protestant).", "Christianity in Chad (Wikipedia)"],
+["Middle Africa", "Cameroon", "Joseph Merrick, Jamaican Baptist, Bimbia", "1843", "pro", "Documented", 1, "Alfred Saker, Douala 1845. Pallottines 1890.", "Dictionary of African Christian Biography"],
+["Middle Africa", "Central African Republic", "Holy Ghost Fathers, Bangui", "1894", "cat", "Documented", 1, "Protestants followed in the 1920s.", "Catholic Church in the Central African Republic (Wikipedia)"],
+["Southern Africa", "South Africa", "Georg Schmidt, Moravian", "1737", "pro", "Documented", 1, "Dutch Reformed chaplains served colonists from 1652.", "Dictionary of African Christian Biography"],
+["Southern Africa", "Namibia", "Abraham and Christian Albrecht, LMS, Warmbad", "1805", "pro", "Documented", 1, "", "Dictionary of African Christian Biography"],
+["Southern Africa", "Lesotho", "Casalis, Arbousset and Gosselin, Paris Mission, Morija", "1833", "pro", "Documented", 1, "Invited by Moshoeshoe I.", "Dictionary of African Christian Biography"],
+["Southern Africa", "Eswatini", "Rev James Allison, Wesleyan, Mahamba", "1844", "pro", "Documented", 1, "", "Dictionary of African Christian Biography"],
+["Southern Africa", "Botswana", "LMS; David Livingstone among the Bakwena", "1845", "pro", "Disputed", 1, "LMS tours reached the Tswana from 1813.", "Journal for the Study of Religion"],
+["Western Africa", "Senegal", "Fr Polono de Lagos, Mass at Cape Verde (Dakar)", "1445", "cat", "Disputed", 1, "Chaplain's Mass. Lasting: Holy Ghost Fathers, 1840s.", "Kenny, The Catholic Church in Tropical Africa (1983)"],
+["Western Africa", "Mauritania", "Portuguese chaplains at Arguin", "1445", "cat", "Disputed", 1, "Garrison chaplaincy only.", "Kenny, The Catholic Church in Tropical Africa (1983)"],
+["Western Africa", "Cabo Verde", "Franciscans with the settlers", "1460s", "cat", "Tradition", 1, "Uninhabited before 1462. With no native population, the first clergy to the settled population count.", "Kenny, The Catholic Church in Tropical Africa (1983)"],
+["Western Africa", "Ghana", "Portuguese priests at Elmina", "1482", "cat", "Documented", 1, "Chief of Efutu baptised 1503.", "Kenny, The Catholic Church in Tropical Africa (1983)"],
+["Western Africa", "Nigeria", "Portuguese missionaries at Benin", "1515", "cat", "Documented", 1, "Lasting: CMS and Methodists at Badagry, 1842.", "Ryder, Benin and the Europeans 1485-1897 (1969)"],
+["Western Africa", "Guinea-Bissau", "Jesuits on the Upper Guinea coast", "1604", "cat", "Tradition", 1, "Traders at Cacheu from 1588.", "Kenny, The Catholic Church in Tropical Africa (1983)"],
+["Western Africa", "Sierra Leone", "Fr Baltasar Barreira SJ", "1605", "cat", "Documented", 1, "Baptised the king. CMS 1804.", "Kenny, The Catholic Church in Tropical Africa (1983)"],
+["Western Africa", "Guinea", "Fr Baltasar Barreira SJ", "c. 1605-08", "cat", "Disputed", 1, "Lasting: Holy Ghost Fathers, Boffa 1877.", "Kenny, The Catholic Church in Tropical Africa (1983)"],
+["Western Africa", "Côte d'Ivoire", "Five French Capuchins, Assinie", "1637", "cat", "Documented", 1, "Most died within the year.", "Kenny, The Catholic Church in Tropical Africa (1983)"],
+["Western Africa", "Benin", "Spanish Capuchins, Allada", "1660", "cat", "Documented", 1, "Freeman (Methodist) 1843; SMA 1861.", "Kenny, The Catholic Church in Tropical Africa (1983)"],
+["Western Africa", "Gambia", "Morgan and Baker, Wesleyan Methodists", "1821", "pro", "Disputed", 1, "Diogo Gomes, a layman, claimed a convert c. 1458.", "Christianity in the Gambia (Wikipedia)"],
+["Western Africa", "Liberia", "Lott Carey and Colin Teague, Baptists", "1822", "pro", "Disputed", 1, "First Catholic: Fr Edward Barron, 1842.", "Dictionary of African Christian Biography"],
+["Western Africa", "Togo", "Methodists under Thomas Birch Freeman, Aného", "c. 1843", "pro", "Disputed", 1, "SMA from 1882.", "Catholic Church in Togo (Wikipedia)"],
+["Western Africa", "Mali", "Holy Ghost Fathers, Kita", "1888", "cat", "Disputed", 1, "White Fathers founded Ségou and Timbuktu in 1895.", "New Catholic Encyclopedia"],
+["Western Africa", "Burkina Faso", "White Fathers, Koupéla", "1900", "cat", "Documented", 1, "Ouagadougou 1901.", "Catholic Church in Burkina Faso (Wikipedia)"],
+["Western Africa", "Niger", "Sudan Interior Mission, Zinder", "1924", "pro", "Documented", 1, "First Catholic mission 1931.", "Christianity in Niger (Wikipedia)"],
+["Northern America", "Canada", "Fr Jessé Fleché, who baptised the Mi'kmaq chief Membertou at Port-Royal", "1610", "cat", "Documented", 1, "Bishop Eric Gnupsson sailed for Vinland in 1121, site uncertain. Cartier's chaplains said Mass in 1535. Jesuits Biard and Massé followed in 1611.", "Catholic Encyclopedia (1913), 'Acadia'; Jesuit Relations"],
+["Northern America", "United States", "Fr Juan de Padilla OFM, among the Wichita of Quivira (Kansas)", "1542", "cat", "Disputed", 1, "Dominicans with Ayllón said Mass in Carolina or Georgia in 1526, as chaplains. Padilla was the first to stay, and the first martyr. Alaska: Russian Orthodox monks under St Herman, 1794.", "Catholic Encyclopedia (1913), 'Juan de Padilla'"],
+["Caribbean", "Dominican Republic", "Fr Ramón Pané among the Taíno; Fr Bernardo Boil at La Isabela", "1494", "cat", "Documented", 1, "First baptism 1496. Dominicans under Pedro de Córdoba, 1510.", "Pané, Account; Dussel (ed.), The Church in Latin America 1492-1992 (1992)"],
+["Caribbean", "Haiti", "The same Hispaniola mission of Boil and Pané", "1494", "cat", "Disputed", 1, "The early mission worked in the east of the island.", "Pané, Account"],
+["Caribbean", "Jamaica", "Secular priests with Juan de Esquivel's settlers", "1509", "cat", "Tradition", 1, "Abbacy of Jamaica erected 1515.", "Catholic Encyclopedia (1913), 'Jamaica'"],
+["Caribbean", "Cuba", "Fr Bartolomé de las Casas, chaplain to the conquest", "1512", "cat", "Disputed", 1, "Gave up his encomienda in 1514 to defend the Indians. Dominicans 1515.", "Catholic Encyclopedia (1913), 'Cuba'"],
+["Caribbean", "Trinidad and Tobago", "Dominican and Franciscan friars", "Early 16th century", "cat", "Disputed", 1, "Territorial abbey 1516; several early missionaries killed. Capuchins 1618-1803.", "Catholic Church in Trinidad and Tobago (Wikipedia)"],
+["Caribbean", "Dominica", "Fr Raymond Breton OP, living among the Kalinago", "1641", "cat", "Documented", 1, "Stayed until 1651; wrote the first Carib dictionary.", "Raymond Breton (Wikipedia)"],
+["Caribbean", "Grenada", "French Dominicans and Jesuits with the settlers", "1649", "cat", "Tradition", 1, "", "Catholic Encyclopedia (1913), 'Grenada'"],
+["Caribbean", "Saint Vincent and the Grenadines", "Two French missionaries, killed by the Caribs", "Before 1651", "cat", "Disputed", 1, "Breton visited but would not stay because of those deaths.", "Raymond Breton (Wikipedia)"],
+["Caribbean", "Saint Lucia", "French Dominicans", "1650s", "cat", "Disputed", 1, "No named founder found.", "Catholic Encyclopedia (1913)"],
+["Caribbean", "Saint Kitts and Nevis", "Moravians, to the enslaved", "1777", "pro", "Documented", 1, "Anglican clergy came with Thomas Warner's settlers in 1623, as their chaplains. The Kalinago were massacred in 1626 and never evangelised.", "Hutton, A History of Moravian Missions (1922)"],
+["Caribbean", "Barbados", "Anglican clergy with the English settlers", "1627", "pro", "Tradition", 1, "Uninhabited at settlement, so the settlers' own clergy count. Moravian mission to the enslaved, 1765.", "Hutton, A History of Moravian Missions (1922)"],
+["Caribbean", "Antigua and Barbuda", "Anglican clergy with the English settlers", "1632", "pro", "Tradition", 1, "No native population at settlement, so the settlers' own clergy count. Moravians 1756; Methodists 1760.", "Hutton, A History of Moravian Missions (1922)"],
+["Caribbean", "Bahamas", "The Eleutheran Adventurers under William Sayle, Puritans", "1648", "pro", "Tradition", 1, "The Lucayans had been carried off by 1520, so with no one left to convert, the settlers count.", "Craton, A History of the Bahamas (1962)"],
+["Central America", "Mexico", "Fr Bartolomé de Olmedo, Mercedarian, with Cortés", "1519", "cat", "Documented", 1, "Fr Juan Díaz said Mass on Cozumel in 1518, as chaplain. The Twelve Franciscans, 1524.", "Catholic Encyclopedia (1913), 'Mexico'"],
+["Central America", "Panama", "Fr Juan de Quevedo OFM, first bishop of the Darién", "1513", "cat", "Disputed", 1, "The diocese covered the Isthmus; the town lies in modern Colombia.", "History of Panama (Wikipedia)"],
+["Central America", "Honduras", "Columbus's chaplain, Mass at Trujillo", "14 August 1502", "cat", "Disputed", 1, "First Mass on the American mainland, but a chaplain's. Franciscans and Mercedarians in the 1520s.", "Catholic Encyclopedia (1913), 'Honduras'"],
+["Central America", "Nicaragua", "Fr Diego de Agüero, with Gil González Dávila; Nicarao baptised", "1522", "cat", "Documented", 1, "Some 9,000 baptisms reported.", "Catholic Encyclopedia (1913), 'Nicaragua'"],
+["Central America", "Costa Rica", "Fr Diego de Agüero, with Gil González Dávila", "1522", "cat", "Tradition", 1, "", "Catholic Encyclopedia (1913), 'Costa Rica'"],
+["Central America", "Guatemala", "Fr Juan Godínez, chaplain to Alvarado", "1524", "cat", "Disputed", 1, "Las Casas's peaceful mission to Verapaz, 1537.", "Catholic Encyclopedia (1913), 'Guatemala'"],
+["Central America", "El Salvador", "Priests with Pedro de Alvarado", "1524", "cat", "Disputed", 1, "", "Catholic Encyclopedia (1913), 'Salvador'"],
+["Central America", "Belize", "Spanish Franciscans at Lamanai and Tipu", "1544", "cat", "Tradition", 1, "Visita churches among the Maya. Baptists 1822.", "Lamanai (Wikipedia)"],
+["South America", "Brazil", "Fr Henrique de Coimbra OFM, Mass at Porto Seguro", "26 April 1500", "cat", "Disputed", 1, "Chaplain to Cabral's fleet. Jesuits under Nóbrega, 1549.", "Catholic Encyclopedia (1913), 'Brazil'"],
+["South America", "Colombia", "Fr Juan de Quevedo OFM, first bishop of Santa María la Antigua del Darién, with Franciscans", "1514", "cat", "Documented", 1, "First mainland diocese of the Americas, erected 1513. Secular clergy had served the settlers since 1510.", "Catholic Encyclopedia (1913)"],
+["South America", "Venezuela", "Dominicans under Fr Antonio de Montesinos, Cumaná", "1513", "cat", "Documented", 1, "Franciscans 1515.", "Pedro de Córdoba (Wikipedia)"],
+["South America", "Peru", "Fr Vicente de Valverde OP, at Cajamarca", "1532", "cat", "Documented", 1, "First bishop of Cusco.", "Catholic Encyclopedia (1913), 'Valverde'"],
+["South America", "Ecuador", "Fr Jodoko Ricke OFM, Quito", "1534", "cat", "Documented", 1, "Brought wheat to the Andes.", "Catholic Encyclopedia (1913), 'Quito'"],
+["South America", "Argentina", "Priests with Pedro de Mendoza, Buenos Aires", "1536", "cat", "Disputed", 1, "Settlement abandoned 1541. Franciscans in Tucumán from the 1550s.", "Catholic Encyclopedia (1913), 'Argentine Republic'"],
+["South America", "Paraguay", "Frs Bernardo de Armenta and Alonso Lebrón OFM, among the Guaraní", "1538", "cat", "Documented", 1, "Jesuit reductions from 1609.", "Catholic Encyclopedia (1913), 'Paraguay'"],
+["South America", "Bolivia", "Franciscans and Dominicans with the Spanish", "1538", "cat", "Tradition", 1, "", "Catholic Encyclopedia (1913), 'Bolivia'"],
+["South America", "Chile", "Fr Rodrigo González de Marmolejo, with Valdivia", "1540", "cat", "Documented", 1, "First bishop of Santiago.", "Catholic Encyclopedia (1913), 'Chile'"],
+["South America", "Uruguay", "Franciscans at Santo Domingo Soriano", "1624", "cat", "Documented", 1, "", "Catholic Encyclopedia (1913), 'Uruguay'"],
+["South America", "Suriname", "Moravians", "1735", "pro", "Documented", 1, "Dutch Reformed chaplains served the colonists, which does not count.", "Hutton, A History of Moravian Missions (1922)"],
+["South America", "Guyana", "Moravians in Berbice, among the Arawaks", "1738", "pro", "Documented", 1, "", "Hutton, A History of Moravian Missions (1922)"],
+["Australia and New Zealand", "Australia", "William Walker, Wesleyan, to the Aboriginal people of New South Wales", "1821", "pro", "Documented", 1, "Rev Richard Johnson (1788) and Frs Therry and Conolly (1820) were chaplains to settlers and convicts.", "Australian Dictionary of Biography"],
+["Australia and New Zealand", "New Zealand", "Rev Samuel Marsden, CMS, Bay of Islands", "Christmas Day 1814", "pro", "Documented", 1, "First Catholic: Bishop Pompallier, 1838.", "Te Ara, Encyclopedia of New Zealand"],
+["Melanesia", "Solomon Islands", "Franciscans with Álvaro de Mendaña", "1568", "cat", "Disputed", 1, "Short-lived. Lasting: Marists under Bishop Epalle, 1845; Anglican Melanesian Mission from 1849.", "Amherst and Thomson (eds), The Discovery of the Solomon Islands (1901)"],
+["Melanesia", "Vanuatu", "Franciscans with Quirós, Espíritu Santo", "1606", "cat", "Disputed", 1, "Stayed weeks. Lasting: John Geddie, Presbyterian, 1848. John Williams (LMS) killed on Erromango, 1839.", "Markham (ed.), The Voyages of Pedro Fernández de Quirós (1904)"],
+["Melanesia", "Papua New Guinea", "Marists on Woodlark Island (Muyua)", "1847", "cat", "Documented", 1, "Withdrew 1855. LMS from 1871; Lawes at Port Moresby 1874.", "Catholic Encyclopedia (1913), 'New Guinea'"],
+["Melanesia", "Fiji", "William Cross and David Cargill, Wesleyans, Lakeba", "1835", "pro", "Documented", 1, "Tahitian LMS teachers reached Lakeba in 1830. Marists 1844.", "Garrett, To Live Among the Stars (1982)"],
+["Micronesia", "Palau", "Frs Jacques Du Béron and Joseph Cortyl SJ, Sonsorol", "1710", "cat", "Documented", 1, "Both killed. Capuchins 1891.", "Catholic Encyclopedia (1913), 'Caroline Islands'"],
+["Micronesia", "Micronesia (FSM)", "Fr Juan Antonio Cantova SJ, Ulithi", "1731", "cat", "Documented", 1, "Killed the same year. ABCFM on Pohnpei 1852.", "Catholic Encyclopedia (1913), 'Caroline Islands'"],
+["Micronesia", "Marshall Islands", "Edward Doane and George Pierson, ABCFM, Ebon", "1857", "pro", "Documented", 1, "Catholic MSC 1899.", "Missionary Herald (ABCFM)"],
+["Micronesia", "Kiribati", "Hiram Bingham II, ABCFM, Abaiang", "1857", "pro", "Documented", 1, "Translated the Bible into Gilbertese. Catholic MSC 1888.", "Missionary Herald (ABCFM)"],
+["Micronesia", "Nauru", "Philip Delaporte, Central Pacific Mission", "1899", "pro", "Documented", 1, "Catholic MSC 1902.", "Garrett, Footsteps in the Sea (1992)"],
+["Polynesia", "Tonga", "LMS on the Duff", "1797", "pro", "Documented", 1, "Failed by 1800. Lasting: Walter Lawry, Wesleyan, 1822. Marists 1842.", "Lovett, History of the London Missionary Society (1899)"],
+["Polynesia", "Samoa", "John Williams, LMS, Sapapali'i", "1830", "pro", "Documented", 1, "Catholic Marists 1845.", "Lovett, History of the London Missionary Society (1899)"],
+["Polynesia", "Tuvalu", "Elekana, a Cook Islands deacon (LMS), drifted to Nukulaelae", "1861", "pro", "Documented", 1, "LMS sent Samoan pastors from 1865.", "Goldsmith and Munro, The Accidental Missionary (2002)"],
+["Southern Europe", "Greece", "St Paul, with Silas, Timothy and Luke; Lydia baptised at Philippi", "c. AD 49-50", "pre", "Documented", 1, "Then Thessalonica, Beroea, Athens, Corinth.", "Acts 16-18"],
+["Southern Europe", "Italy", "St Peter at Rome", "c. AD 42-60", "pre", "Tradition", 1, "Christians were in Rome by AD 49, brought by unnamed believers; Paul found brethren at Puteoli in AD 60.", "Suetonius, Claudius 25; Acts 28:14; Eusebius, Church History II.14"],
+["Southern Europe", "Holy See", "St Peter, martyred and buried on the Vatican Hill", "c. AD 64-67", "pre", "Tradition", 1, "His tomb lies beneath the basilica.", "Gaius of Rome, in Eusebius, Church History II.25"],
+["Southern Europe", "Malta", "St Paul, shipwrecked; healed the father of Publius", "AD 60", "pre", "Documented", 1, "", "Acts 28:1-10"],
+["Southern Europe", "Spain", "St James the Greater", "c. AD 40", "pre", "Tradition", 1, "Paul planned to go (Rom 15:24) and Clement says he reached the limit of the West.", "Romans 15:24; 1 Clement 5"],
+["Southern Europe", "Portugal", "St Peter of Rates, first bishop of Braga", "1st century", "pre", "Tradition", 1, "Said to be a disciple of St James.", "Catholic Encyclopedia (1913), 'Braga'"],
+["Southern Europe", "Albania", "St Paul, preaching as far as Illyricum", "c. AD 57", "pre", "Tradition", 1, "", "Romans 15:19"],
+["Southern Europe", "North Macedonia", "St Paul, through Macedonia", "c. AD 50", "pre", "Tradition", 1, "Stobi and Heraclea lay on his routes.", "Acts 16-20"],
+["Southern Europe", "Croatia", "St Titus, sent to Dalmatia", "c. AD 66", "pre", "Documented", 1, "Salona became the metropolitan see.", "2 Timothy 4:10"],
+["Southern Europe", "Montenegro", "St Titus in Dalmatia; Doclea", "c. AD 66", "pre", "Tradition", 1, "", "2 Timothy 4:10"],
+["Southern Europe", "Bosnia and Herzegovina", "Missionaries from Salona, in the Dalmatian hinterland", "1st-3rd century", "pre", "Disputed", 1, "No named founder.", "Catholic Encyclopedia (1913), 'Bosnia'"],
+["Southern Europe", "Serbia", "St Andronicus (Rom 16:7), first bishop of Sirmium", "1st century", "pre", "Tradition", 1, "Sirmium's martyrs are documented from 304.", "Synaxarion; Romans 16:7"],
+["Southern Europe", "Slovenia", "St Hermagoras of Aquileia, disciple of St Mark", "1st century", "pre", "Tradition", 1, "St Maximilian of Celeia, 3rd century.", "Catholic Encyclopedia (1913), 'Aquileia'"],
+["Southern Europe", "San Marino", "St Marinus, a stonemason from Rab", "c. AD 301", "pre", "Tradition", 1, "Founded the community that became the state.", "Vita S. Marini"],
+["Southern Europe", "Andorra", "Clergy of the diocese of Urgell", "6th century", "pre", "Disputed", 1, "First known bishop of Urgell, St Just, c. 527.", "Catholic Encyclopedia (1913), 'Urgel'"],
+["Eastern Europe", "Romania", "St Andrew the Apostle, in Scythia Minor (Dobruja)", "1st century", "pre", "Tradition", 1, "", "Origen, in Eusebius, Church History III.1"],
+["Eastern Europe", "Ukraine", "St Andrew, said to have blessed the hills of Kiev", "1st century", "pre", "Tradition", 1, "Pope St Clement was exiled to Crimea c. 100. Kiev baptised under Vladimir, 988.", "Primary Chronicle"],
+["Eastern Europe", "Bulgaria", "St Ampliatus (Rom 16:8), first bishop of Odessus (Varna)", "1st century", "pre", "Tradition", 1, "Boris I baptised 864.", "Synaxarion"],
+["Eastern Europe", "Hungary", "Hierotheos, bishop sent from Constantinople to the Magyars", "953", "pre", "Documented", 1, "Roman Pannonia had churches from the 4th century. St Stephen crowned 1000.", "John Skylitzes"],
+["Eastern Europe", "Slovakia", "Adalram, Archbishop of Salzburg, consecrated a church at Nitra", "c. 828", "pre", "Documented", 1, "Before Cyril and Methodius.", "Conversio Bagoariorum et Carantanorum"],
+["Eastern Europe", "Czechia", "Sts Cyril and Methodius, in Great Moravia", "863", "pre", "Documented", 1, "Fourteen Bohemian dukes were baptised at Regensburg in 845.", "Life of Methodius; Fulda Annals"],
+["Eastern Europe", "Poland", "Bishop Jordan, with the baptism of Mieszko I", "966", "pre", "Documented", 1, "Methodius may have reached the Vistulans c. 880.", "Thietmar of Merseburg"],
+["Eastern Europe", "Russia", "Bishop Joachim of Korsun, at Novgorod", "991", "pre", "Tradition", 1, "Byzantine mission, before 1054. A legend puts St Andrew at Novgorod.", "Novgorod First Chronicle"],
+["Eastern Europe", "Belarus", "Byzantine clergy; diocese of Polotsk", "992", "pre", "Tradition", 1, "", "Primary Chronicle"],
+["Eastern Europe", "Moldova", "No named missionary; Orthodox metropolis of Moldavia", "1386", "orth", "Disputed", 1, "Gothic Christians lived nearby in the 4th century, but nothing ties a mission to modern Moldova.", "Source not found for a named missionary"],
+["Northern Europe", "Ireland", "Palladius, sent by Pope Celestine I", "AD 431", "pre", "Documented", 1, "St Patrick followed c. 432.", "Prosper of Aquitaine"],
+["Northern Europe", "United Kingdom", "St Ninian, to the southern Picts", "c. AD 397", "pre", "Tradition", 1, "Roman Britain had Christians by c. 200 (St Alban), but no named missionary. Augustine reached the English in 597.", "Bede, Ecclesiastical History III.4"],
+["Northern Europe", "Denmark", "St Willibrord, to King Ongendus", "c. 700", "pre", "Documented", 1, "St Ansgar 826.", "Alcuin, Life of Willibrord"],
+["Northern Europe", "Sweden", "St Ansgar, at Birka", "829", "pre", "Documented", 1, "", "Rimbert, Life of Ansgar"],
+["Northern Europe", "Norway", "English missionaries with King Haakon the Good", "c. 950", "pre", "Tradition", 1, "Olaf Tryggvason, 995.", "Heimskringla"],
+["Northern Europe", "Iceland", "Friedrich, a Saxon bishop, with Thorvald the Far-Traveller", "981", "pre", "Tradition", 1, "Thangbrand 997; conversion by the Althing, 1000.", "Kristni saga"],
+["Northern Europe", "Lithuania", "St Bruno of Querfurt, martyred on the Lithuanian border", "1009", "pre", "Disputed", 1, "The first mention of Lithuania by name. Mindaugas baptised 1251.", "Annals of Quedlinburg"],
+["Northern Europe", "Finland", "St Henry, Bishop of Uppsala", "c. 1155", "cat", "Tradition", 1, "", "Legend of St Henry"],
+["Northern Europe", "Estonia", "Fulco, consecrated bishop for the Estonians", "c. 1167", "cat", "Documented", 1, "With the monk Nicholas, an Estonian.", "Papal letters of Alexander III"],
+["Northern Europe", "Latvia", "St Meinhard, Augustinian canon, at Ikšķile", "1184", "cat", "Documented", 1, "", "Henry of Livonia, Chronicle"],
+["Western Europe", "France", "St Pothinus, first bishop of Lyon", "Before AD 177", "pre", "Documented", 1, "Martyred 177.", "Eusebius, Church History V.1"],
+["Western Europe", "Germany", "St Eucharius, first bishop of Trier", "c. AD 250", "pre", "Tradition", 1, "Irenaeus mentions churches in the Germanies c. 180. Boniface, 8th century.", "Irenaeus, Against Heresies I.10; Catholic Encyclopedia (1913), 'Trier'"],
+["Western Europe", "Belgium", "St Servatius, bishop of Tongeren", "c. 340", "pre", "Documented", 1, "At the Council of Serdica, 343.", "Athanasius, Apology against the Arians"],
+["Western Europe", "Netherlands", "St Servatius, at Maastricht", "c. 384", "pre", "Disputed", 1, "St Willibrord to the Frisians, 690.", "Gregory of Tours"],
+["Western Europe", "Switzerland", "Theodore, first known bishop of Octodurum (Martigny)", "381", "pre", "Documented", 1, "Theban Legion tradition, 286. Columbanus and Gall, 610.", "Acts of the Council of Aquileia"],
+["Western Europe", "Austria", "St Severinus of Noricum", "c. 460", "pre", "Disputed", 1, "St Florian was martyred at Lorch in 304, so Christians came earlier.", "Eugippius, Life of Severinus"],
+["Western Europe", "Liechtenstein", "St Lucius, missionary to Chur", "5th century", "pre", "Tradition", 1, "Bishop Asinio of Chur, 451.", "Catholic Encyclopedia (1913), 'Chur'"],
+["Western Europe", "Luxembourg", "St Willibrord, Echternach", "698", "pre", "Documented", 1, "Trier's clergy earlier.", "Alcuin, Life of Willibrord"],
+["Western Europe", "Monaco", "Clergy of Nice; cult of St Devota", "4th century", "pre", "Disputed", 1, "No named missionary.", "Catholic Encyclopedia (1913), 'Monaco'"],
+["Western Asia", "Israel", "The Apostles at Pentecost, Jerusalem", "c. AD 33", "pre", "Documented", 1, "Christianity begins here.", "Acts 2"],
+["Western Asia", "Palestine", "St Philip the Deacon, preaching in Samaria", "c. AD 34", "pre", "Documented", 1, "Peter and John followed. Philip also baptised the eunuch on the Gaza road.", "Acts 8:4-40"],
+["Western Asia", "Syria", "Disciples scattered after Stephen's death; Ananias at Damascus", "c. AD 34", "pre", "Documented", 1, "Paul found a church at Damascus at his conversion.", "Acts 9:10-19; Acts 11:19"],
+["Western Asia", "Lebanon", "Disciples scattered after Stephen's death, to Phoenicia", "c. AD 34", "pre", "Documented", 1, "Paul stayed with the church at Tyre, c. 57.", "Acts 11:19; Acts 21:3-7"],
+["Western Asia", "Cyprus", "Disciples scattered after Stephen's death; then Sts Barnabas and Paul", "c. AD 34; 46", "pre", "Documented", 1, "The proconsul Sergius Paulus believed (46).", "Acts 11:19; Acts 13:4-12"],
+["Western Asia", "Turkey", "Men of Cyprus and Cyrene preaching to Greeks at Antioch; Barnabas sent", "c. AD 37", "pre", "Documented", 1, "The disciples were first called Christians at Antioch.", "Acts 11:20-26"],
+["Western Asia", "Jordan", "St Paul, in Arabia (Nabataea)", "c. AD 34-37", "pre", "Disputed", 1, "Whether he preached there is debated. Jerusalem's Christians fled to Pella c. 66.", "Galatians 1:17; Eusebius, Church History III.5"],
+["Western Asia", "Iraq", "Sts Addai and Mari", "1st-2nd century", "pre", "Tradition", 1, "Founders of the Church of the East in its own tradition.", "Doctrine of Addai; Acts of Mari"],
+["Western Asia", "Armenia", "Sts Thaddeus and Bartholomew", "1st century", "pre", "Tradition", 1, "St Gregory the Illuminator converted King Tiridates III, 301.", "Armenian tradition; Agathangelos"],
+["Western Asia", "Georgia", "St Andrew the Apostle", "1st century", "pre", "Tradition", 1, "St Nino converted King Mirian III, c. 330s.", "Georgian Chronicles; Rufinus, Church History I.10"],
+["Western Asia", "Azerbaijan", "St Elisha, disciple of St Thaddeus, in Caucasian Albania", "1st century", "pre", "Tradition", 1, "", "Movses Kaghankatvatsi"],
+["Western Asia", "Yemen", "Theophilus the Indian, sent by Constantius II to the Himyarites", "c. AD 354", "pre", "Disputed", 1, "An Arian, sent by an Arian emperor. Najran's martyrs, 523.", "Philostorgius, Church History III.4"],
+["Western Asia", "Bahrain", "Unnamed; bishop of Mashmahig at the Synod of Isaac", "By AD 410", "pre", "Documented", 1, "Before the Church of the East's separation in 424.", "Synodicon Orientale"],
+["Western Asia", "Qatar", "Mesopotamian Christians spreading down the Gulf", "From c. AD 225", "pre", "Disputed", 1, "Beth Qatraye was a Church of the East centre by the 5th century; Isaac of Nineveh was born there.", "Christianity in Qatar (Wikipedia)"],
+["Western Asia", "Oman", "Church of the East; bishop of Mazun at the Synod of Dadisho", "By AD 424", "coe", "Documented", 1, "", "Synodicon Orientale"],
+["Western Asia", "Saudi Arabia", "Phemion (Faymiyun), a Syrian ascetic, at Najran", "c. AD 500", "orth", "Tradition", 1, "Miaphysite. Najran is now in Saudi Arabia. The martyrs of Najran, 523.", "Ibn Ishaq"],
+["Western Asia", "United Arab Emirates", "Church of the East monks, Sir Bani Yas", "c. AD 600", "coe", "Documented", 1, "Monastery found by archaeologists.", "King, 'A Nestorian monastic settlement on Sir Bani Yas' (1997)"],
+["Western Asia", "Kuwait", "Church of the East, on Failaka island", "7th century", "coe", "Disputed", 1, "Known from the al-Qusur excavations; no named founder.", "Bernard, Callot and Salles, 'L'église d'al-Qousour, Failaka' (1991)"],
+["Southern Asia", "India", "St Thomas the Apostle, landing in Kerala", "c. AD 52", "pre", "Tradition", 1, "Kept by the St Thomas Christians.", "Acts of Thomas; Eusebius, Church History III.1"],
+["Southern Asia", "Pakistan", "St Thomas, at the court of Gondophares (Taxila)", "c. AD 40s", "pre", "Tradition", 1, "Gondophares is attested on coins.", "Acts of Thomas"],
+["Southern Asia", "Iran", "St Thomas, in Parthia", "1st century", "pre", "Tradition", 1, "Parthians, Medes and Elamites heard Peter at Pentecost.", "Origen, in Eusebius, Church History III.1; Acts 2:9"],
+["Southern Asia", "Afghanistan", "Church of the East; bishop of Herat", "By AD 424", "coe", "Documented", 1, "", "Synodicon Orientale"],
+["Southern Asia", "Sri Lanka", "Portuguese Franciscans", "1543", "cat", "Documented", 1, "Cosmas Indicopleustes found Persian Christians there c. 550, but they were merchants.", "Catholic Encyclopedia (1913), 'Ceylon'"],
+["Southern Asia", "Maldives", "Portuguese clergy with the garrison at Malé", "1558", "cat", "Disputed", 1, "Forced conversion attempts until 1573. No named priest.", "Christianity in the Maldives (Wikipedia)"],
+["Southern Asia", "Bangladesh", "Frs Francesco Fernandes and Dominic de Souza SJ, Chittagong", "1598", "cat", "Documented", 1, "Fernandes died in prison, 1602.", "Catholic Encyclopedia (1913), 'Dacca'"],
+["Southern Asia", "Bhutan", "Frs Estêvão Cacella and João Cabral SJ", "1627", "cat", "Documented", 1, "Guests of the Zhabdrung.", "Baillie, 'Father Estêvão Cacella's report on Bhutan in 1627' (1999)"],
+["Southern Asia", "Nepal", "Italian Capuchins, Kathmandu", "1715", "cat", "Documented", 1, "Jesuits Grueber and d'Orville passed through in 1661.", "Catholic Encyclopedia (1913), 'Nepal'"],
+["Central Asia", "Turkmenistan", "Bar Shabba, founder of the see of Merv", "c. AD 350", "pre", "Tradition", 1, "Merv's bishop attested 424.", "Chronicle of Seert"],
+["Central Asia", "Uzbekistan", "Church of the East, Samarkand", "6th century", "coe", "Tradition", 1, "Metropolitan see by the 8th century.", "Mingana, The Early Spread of Christianity in Central Asia (1925)"],
+["Central Asia", "Tajikistan", "Church of the East, Sogdiana (Penjikent)", "7th century", "coe", "Disputed", 1, "Known from archaeology; no named founder.", "Mingana, The Early Spread of Christianity in Central Asia (1925)"],
+["Central Asia", "Kyrgyzstan", "Church of the East, Suyab and Navekat", "8th century", "coe", "Documented", 1, "Churches excavated at Ak-Beshim.", "Semenov (ed.), Suyab: Ak-Beshim (2002)"],
+["Central Asia", "Kazakhstan", "Church of the East, Taraz region", "8th century", "coe", "Disputed", 1, "Franciscans reached Almaliq, just over the border, in 1338.", "Mingana, The Early Spread of Christianity in Central Asia (1925)"],
+["Eastern Asia", "China", "Alopen, of the Church of the East, Chang'an", "AD 635", "coe", "Documented", 1, "First Catholic: John of Montecorvino OFM, 1294.", "Xi'an Stele (781)"],
+["Eastern Asia", "Mongolia", "Church of the East, among the Keraites", "1007", "coe", "Tradition", 1, "Catholic: William of Rubruck at Karakorum, 1254.", "Bar Hebraeus"],
+["Eastern Asia", "Japan", "St Francis Xavier SJ, Kagoshima", "1549", "cat", "Documented", 1, "", "Xavier's letters"],
+["Eastern Asia", "South Korea", "Fr James Zhou Wenmo, Chinese priest, Seoul", "1795", "cat", "Documented", 1, "Founded by laymen: Yi Seung-hun, baptised in Beijing, returned 1784. Fr Gregorio de Céspedes SJ came in 1593 as chaplain to Japanese troops.", "Catholic Encyclopedia (1913), 'Korea'"],
+["Eastern Asia", "North Korea", "The same Korean mission; French MEP priests from 1836", "1795", "cat", "Disputed", 1, "Protestant: Robert Jermain Thomas, killed at Pyongyang 1866.", "Catholic Encyclopedia (1913), 'Korea'"],
+["South-eastern Asia", "Philippines", "Fr Pedro de Valderrama, baptised Rajah Humabon and some 800 Cebuanos", "April 1521", "cat", "Documented", 1, "Augustinians with Legazpi, 1565.", "Pigafetta, Report on the First Voyage around the World"],
+["South-eastern Asia", "Vietnam", "Ignatius, a European missionary in Nam Định", "1533", "cat", "Tradition", 1, "Named in a royal edict. Jesuits under Buzomi, 1615.", "Catholic Encyclopedia (1913), 'Tonkin'"],
+["South-eastern Asia", "Malaysia", "St Francis Xavier SJ, Malacca", "1545", "cat", "Documented", 1, "Portuguese chaplains at Malacca from 1511.", "Xavier's letters"],
+["South-eastern Asia", "Indonesia", "St Francis Xavier SJ, Ambon and Ternate", "1546", "cat", "Documented", 1, "First baptisms in Halmahera, 1534. A Church of the East presence at Fansur is claimed for the 7th century.", "Xavier's letters"],
+["South-eastern Asia", "Myanmar", "Fr Peter Bonfer, French Franciscan, Pegu", "1554", "cat", "Documented", 1, "", "Catholic Encyclopedia (1913), 'Burma'"],
+["South-eastern Asia", "Cambodia", "Fr Gaspar da Cruz OP", "1555", "cat", "Documented", 1, "", "Gaspar da Cruz, Treatise of China"],
+["South-eastern Asia", "Timor-Leste", "Portuguese Dominicans under Fr António Taveira", "1556", "cat", "Tradition", 1, "", "Catholic Church in Timor-Leste (Wikipedia)"],
+["South-eastern Asia", "Thailand", "Frs Jerónimo da Cruz and Sebastião da Canto OP, Ayutthaya", "1567", "cat", "Documented", 1, "Both killed.", "Catholic Encyclopedia (1913), 'Siam'"],
+["South-eastern Asia", "Brunei", "Two Spanish Franciscans", "1587", "cat", "Documented", 1, "Mill Hill Fathers from the 1930s.", "Catholic Church in Brunei (Wikipedia)"],
+["South-eastern Asia", "Laos", "Fr Giovanni Maria Leria SJ", "1642", "cat", "Documented", 1, "Left 1647.", "Marini, Relation des royaumes de Tunquin et de Lao (1666)"],
+["South-eastern Asia", "Singapore", "Samuel Milton, LMS", "1819", "pro", "Documented", 1, "Founded the same year as the settlement. Catholic: Fr Laurent Imbert MEP visited 1821.", "Lovett, History of the London Missionary Society (1899)"]]);
+
+const DIV=mk([["United Kingdom", "Wales", "Unnamed; first record the martyrs Julius and Aaron at Caerleon", "c. AD 304", "pre", "Disputed", 1, "Missionary unrecorded. St Dyfrig and St David, 5th-6th centuries.", "Gildas, De Excidio 10"],
+["United Kingdom", "Scotland", "St Ninian, at Whithorn, to the southern Picts", "c. AD 397", "pre", "Tradition", 1, "St Columba founded Iona in 563.", "Bede, Ecclesiastical History III.4; Adomnán, Life of Columba"],
+["United Kingdom", "Northern Ireland", "St Patrick, at Saul and Armagh", "c. AD 432", "pre", "Documented", 1, "Palladius (431) worked further south, in Leinster.", "Patrick, Confessio"],
+["United Kingdom", "England: Kent", "St Augustine of Canterbury, sent by St Gregory the Great", "597", "pre", "Documented", 1, "Bishop Liudhard had come earlier as chaplain to Queen Bertha.", "Bede, Ecclesiastical History I.25"],
+["United Kingdom", "England: Essex", "St Mellitus", "604", "pre", "Documented", 1, "St Cedd refounded the mission in 653.", "Bede, Ecclesiastical History II.3"],
+["United Kingdom", "England: Northumbria", "St Paulinus, who baptised King Edwin", "627", "pre", "Documented", 1, "St Aidan came from Iona in 635.", "Bede, Ecclesiastical History II.14"],
+["United Kingdom", "England: East Anglia", "St Felix of Burgundy, at Dommoc", "c. 630", "pre", "Documented", 1, "St Fursey came from Ireland in the same years.", "Bede, Ecclesiastical History II.15"],
+["United Kingdom", "England: Wessex", "St Birinus, who baptised King Cynegils", "635", "pre", "Documented", 1, "", "Bede, Ecclesiastical History III.7"],
+["United Kingdom", "England: Mercia", "Sts Cedd, Adda, Betti and Diuma", "653", "pre", "Documented", 1, "Sent from Northumbria with Peada.", "Bede, Ecclesiastical History III.21"],
+["United Kingdom", "England: Sussex", "St Wilfrid", "681", "pre", "Documented", 1, "The last English kingdom converted.", "Bede, Ecclesiastical History IV.13"],
+["United States", "Alabama", "Dominicans with Tristán de Luna, among the Coosa", "1560", "cat", "Disputed", 1, "De Soto's priests passed in 1540 as chaplains. French priests at Mobile, 1702.", "Priestley, The Luna Papers"],
+["United States", "Alaska", "Russian Orthodox monks from Valaam, including St Herman, Kodiak", "1794", "orth", "Documented", 1, "", "Orthodox Church in America"],
+["United States", "Arizona", "Franciscans at Awatovi, among the Hopi", "1629", "cat", "Documented", 1, "Fr Marcos de Niza passed in 1539. Fr Eusebio Kino SJ in the south from 1691.", "Catholic Encyclopedia (1913), 'Arizona'"],
+["United States", "Arkansas", "Fr Jacques Marquette SJ, among the Quapaw", "1673", "cat", "Documented", 1, "", "Marquette's journal"],
+["United States", "California", "St Junípero Serra OFM, San Diego", "1769", "cat", "Documented", 1, "Carmelite chaplains with Vizcaíno said Mass in 1602.", "Catholic Encyclopedia (1913), 'California Missions'"],
+["United States", "Colorado", "Frs Domínguez and Escalante OFM", "1776", "cat", "Disputed", 1, "Passing through.", "Domínguez-Escalante journal"],
+["United States", "Connecticut", "John Eliot, preaching to the Connecticut tribes", "1650s", "pro", "Disputed", 1, "Puritan clergy came with the settlers from 1636, as their ministers.", "Eliot Indian Tracts (1643-71)"],
+["United States", "Delaware", "Rev Johannes Campanius, Swedish Lutheran, to the Lenape", "1643", "pro", "Disputed", 1, "Rev Reorus Torkillus came in 1640, but as chaplain to New Sweden. Campanius preached on both banks of the Delaware.", "Acrelius, A History of New Sweden (1759)"],
+["United States", "Florida", "Fr Luis de Cáncer OP, killed on landing near Tampa Bay", "1549", "cat", "Documented", 1, "Friars came as chaplains with Ponce de León (1521) and Narváez (1528). Mission at St Augustine, 1565.", "Catholic Encyclopedia (1913), 'Luis Cancer'"],
+["United States", "Georgia", "Jesuits at Guale, under Fr Antonio Sedeño", "1568", "cat", "Documented", 1, "Franciscan martyrs of Georgia, 1597.", "Catholic Encyclopedia (1913), 'Georgia'"],
+["United States", "Hawaii", "Hiram Bingham I and the ABCFM company", "1820", "pro", "Documented", 1, "Catholic: Picpus Fathers, 1827.", "Missionary Herald (ABCFM)"],
+["United States", "Idaho", "Henry and Eliza Spalding, ABCFM, Lapwai", "1836", "pro", "Documented", 1, "", "Drury, Henry Harmon Spalding (1936)"],
+["United States", "Illinois", "Fr Jacques Marquette SJ, Kaskaskia", "1675", "cat", "Documented", 1, "Passed through in 1673.", "Marquette's journal"],
+["United States", "Indiana", "Fr Claude Allouez SJ, on the St Joseph River", "c. 1680s", "cat", "Disputed", 1, "", "Catholic Encyclopedia (1913), 'Indiana'"],
+["United States", "Iowa", "Fr Jacques Marquette SJ, landing on the west bank", "1673", "cat", "Disputed", 1, "A meeting with the Illinois, not a mission.", "Marquette's journal"],
+["United States", "Kansas", "Fr Juan de Padilla OFM, among the Wichita of Quivira", "1542", "cat", "Documented", 1, "First martyr in the United States.", "Catholic Encyclopedia (1913), 'Juan de Padilla'"],
+["United States", "Kentucky", "Baptist and Methodist preachers with the settlers", "c. 1776", "pro", "Disputed", 1, "First Catholic priest, Fr Charles Whelan, 1787. No resident native villages at settlement, so settlers' preachers count.", "Spencer, A History of Kentucky Baptists (1885)"],
+["United States", "Louisiana", "Fr Zénobe Membré, Récollet, with La Salle", "1682", "cat", "Documented", 1, "", "Membré's narrative, in Shea, Discovery and Exploration of the Mississippi Valley (1852)"],
+["United States", "Maine", "Frs Pierre Biard and Ennemond Massé SJ", "1611", "cat", "Documented", 1, "Saint-Sauveur, Mount Desert, 1613.", "Jesuit Relations"],
+["United States", "Maryland", "Fr Andrew White SJ, St Mary's City", "1634", "cat", "Documented", 1, "Converted the Piscataway chief.", "White, Relation of Maryland"],
+["United States", "Massachusetts", "Thomas Mayhew Jr, Martha's Vineyard", "1643", "pro", "Documented", 1, "John Eliot began in 1646.", "Mayhew, Indian Converts (1727)"],
+["United States", "Michigan", "Frs Isaac Jogues and Charles Raymbaut SJ, Sault Ste Marie", "1641", "cat", "Documented", 1, "", "Jesuit Relations"],
+["United States", "Minnesota", "Fr Louis Hennepin, Récollet", "1680", "cat", "Documented", 1, "", "Hennepin, Description of Louisiana (1683)"],
+["United States", "Mississippi", "Fr Antoine Davion, among the Tunica", "1699", "cat", "Documented", 1, "", "Catholic Encyclopedia (1913), 'Mississippi'"],
+["United States", "Missouri", "Fr Gabriel Marest SJ, River des Peres", "1700", "cat", "Documented", 1, "", "Catholic Encyclopedia (1913), 'Missouri'"],
+["United States", "Montana", "Fr Pierre-Jean De Smet SJ, St Mary's Mission", "1841", "cat", "Documented", 1, "Visited the Flatheads in 1840.", "De Smet's letters"],
+["United States", "Nebraska", "Moses Merrill, Baptist, among the Otoe at Bellevue", "1833", "pro", "Documented", 1, "", "Nebraska State Historical Society"],
+["United States", "Nevada", "Fr Francisco Garcés OFM", "1776", "cat", "Disputed", 1, "Passing through.", "Garcés diary"],
+["United States", "New Hampshire", "John Eliot, preaching to the Pennacook", "c. 1648", "pro", "Disputed", 1, "", "Eliot Indian Tracts (1643-71)"],
+["United States", "New Jersey", "Rev Johannes Campanius, Swedish Lutheran, to the Lenape", "1643", "pro", "Disputed", 1, "Worked on both banks of the Delaware.", "Acrelius, A History of New Sweden (1759)"],
+["United States", "New Mexico", "Fr Luis de Úbeda OFM, who stayed at Pecos", "1542", "cat", "Documented", 1, "Stayed behind with Padilla when Coronado left.", "Castañeda's account"],
+["United States", "New York", "St Isaac Jogues SJ, among the Mohawk", "1642", "cat", "Documented", 1, "Martyred 1646. Dutch Reformed Johannes Megapolensis preached to the Mohawk from 1643.", "Jesuit Relations"],
+["United States", "North Carolina", "Roanoke colonists; Manteo baptised", "1587", "pro", "Documented", 1, "Anglican.", "Hakluyt, Principal Navigations"],
+["United States", "North Dakota", "Fr Sévère Dumoulin, Pembina", "1818", "cat", "Documented", 1, "", "Catholic Encyclopedia (1913), 'North Dakota'"],
+["United States", "Ohio", "Fr Armand de la Richardie SJ, among the Wyandot at Sandusky", "1751", "cat", "Documented", 1, "Moravians at Schoenbrunn, 1772.", "Jesuit Relations"],
+["United States", "Oklahoma", "Union Mission, ABCFM, among the Osage", "1820", "pro", "Documented", 1, "", "Encyclopedia of Oklahoma History, 'Union Mission'"],
+["United States", "Oregon", "Jason Lee, Methodist, Willamette Valley", "1834", "pro", "Documented", 1, "Catholic: Frs Blanchet and Demers, 1838.", "Brosnan, Jason Lee: Prophet of the New Oregon (1932)"],
+["United States", "Pennsylvania", "Rev Johannes Campanius, Swedish Lutheran, Tinicum", "1643", "pro", "Documented", 1, "Translated Luther's catechism into Lenape.", "Acrelius, A History of New Sweden (1759)"],
+["United States", "Rhode Island", "Roger Williams, to the Narragansett", "1636", "pro", "Documented", 1, "Wrote A Key into the Language of America (1643).", "Williams, A Key into the Language of America (1643)"],
+["United States", "South Carolina", "Dominicans with Ayllón, San Miguel de Gualdape", "1526", "cat", "Disputed", 1, "Chaplains; the site may be in Georgia. Jesuits at Santa Elena, 1566.", "Catholic Encyclopedia (1913)"],
+["United States", "South Dakota", "Fr Pierre-Jean De Smet SJ, among the Yankton", "1839", "cat", "Disputed", 1, "", "De Smet's letters"],
+["United States", "Tennessee", "De Soto's priests", "1540", "cat", "Disputed", 1, "Chaplains only. Presbyterian Gideon Blackburn among the Cherokee, 1804.", "Hudson, Knights of Spain, Warriors of the Sun (1997)"],
+["United States", "Texas", "Fr Juan de Salas OFM, among the Jumano", "1629", "cat", "Tradition", 1, "Ysleta mission, 1682.", "Benavides, Memorial"],
+["United States", "Utah", "Frs Domínguez and Escalante OFM, among the Utes", "1776", "cat", "Documented", 1, "", "Domínguez-Escalante journal"],
+["United States", "Vermont", "French chaplains at Fort Sainte-Anne, Isle La Motte", "1666", "cat", "Disputed", 1, "First Mass in Vermont.", "Catholic Encyclopedia (1913), 'Vermont'"],
+["United States", "Virginia", "Fr Juan Bautista de Segura SJ, Ajacán", "1570", "cat", "Documented", 1, "Martyred 1571. Anglican Robert Hunt at Jamestown, 1607.", "Lewis and Loomie, The Spanish Jesuit Mission in Virginia, 1570-1572 (1953)"],
+["United States", "Washington", "Marcus and Narcissa Whitman, ABCFM, Waiilatpu", "1836", "pro", "Documented", 1, "Catholic: Blanchet and Demers, 1838.", "Drury, Marcus Whitman, M.D. (1937)"],
+["United States", "West Virginia", "Protestant preachers with the settlers", "18th century", "pro", "Disputed", 1, "No named founder found. No resident native villages at settlement, so settlers' preachers count.", "Source not found"],
+["United States", "Wisconsin", "Fr René Ménard SJ", "1661", "cat", "Documented", 1, "Fr Claude Allouez, 1665.", "Jesuit Relations"],
+["United States", "Wyoming", "Samuel Parker, Presbyterian, at the Green River rendezvous", "1835", "pro", "Documented", 1, "De Smet said Mass there in 1840.", "Parker, Journal of an Exploring Tour beyond the Rocky Mountains (1838)"],
+["Canada", "Nova Scotia", "Fr Jessé Fleché, Port-Royal", "1610", "cat", "Documented", 1, "Baptised Membertou.", "Jesuit Relations"],
+["Canada", "New Brunswick", "Frs Pierre Biard and Ennemond Massé SJ, Saint John River", "1611", "cat", "Tradition", 1, "", "Jesuit Relations"],
+["Canada", "Quebec", "Récollets Denis Jamet, Jean Dolbeau and Joseph Le Caron", "1615", "cat", "Documented", 1, "", "Catholic Encyclopedia (1913), 'Recollects'"],
+["Canada", "Ontario", "Fr Joseph Le Caron, Récollet, among the Huron", "1615", "cat", "Documented", 1, "", "Catholic Encyclopedia (1913), 'Le Caron'"],
+["Canada", "Prince Edward Island", "French priests at Port-la-Joye", "1721", "cat", "Disputed", 1, "", "Catholic Encyclopedia (1913), 'Charlottetown'"],
+["Canada", "Newfoundland and Labrador", "Jens Haven, Moravian, Nain", "1771", "pro", "Documented", 1, "Chaplains came with Lord Baltimore's Avalon colony in 1627. The Beothuk were never reached.", "Dictionary of Canadian Biography, 'Haven, Jens'"],
+["Canada", "Manitoba", "Frs Joseph-Norbert Provencher and Sévère Dumoulin, Red River", "1818", "cat", "Documented", 1, "Fr Jean-Pierre Aulneau SJ was with La Vérendrye, 1735-36.", "Catholic Encyclopedia (1913), 'Provencher'"],
+["Canada", "Saskatchewan", "Henry Budd, Cree catechist, CMS", "1840", "pro", "Documented", 1, "", "Dictionary of Canadian Biography"],
+["Canada", "Alberta", "Robert Rundle, Wesleyan, Fort Edmonton", "1840", "pro", "Documented", 1, "Fr Jean-Baptiste Thibault, 1842.", "Dictionary of Canadian Biography"],
+["Canada", "British Columbia", "Fr Modeste Demers", "1842", "cat", "Documented", 1, "Spanish Franciscan chaplains at Nootka, 1789.", "Dictionary of Canadian Biography"],
+["Canada", "Northwest Territories", "Oblates under Fr Henri Grollier, Fort Good Hope", "1859", "cat", "Disputed", 1, "Anglican William Kirkby arrived the same year.", "Dictionary of Canadian Biography"],
+["Canada", "Yukon", "Rev Robert McDonald, CMS", "1862", "pro", "Disputed", 1, "", "Dictionary of Canadian Biography"],
+["Canada", "Nunavut", "Rev Edmund Peck, Anglican, Blacklead Island", "1894", "pro", "Documented", 1, "", "Dictionary of Canadian Biography"],
+["Australia", "Western Australia", "Louis Giustiniani, Western Australian Missionary Society", "1836", "pro", "Documented", 1, "Benedictines at New Norcia, 1846.", "Australian Dictionary of Biography"],
+["Australia", "New South Wales", "William Walker, Wesleyan", "1821", "pro", "Documented", 1, "Johnson (1788) and Therry and Conolly (1820) were chaplains to settlers.", "Australian Dictionary of Biography"],
+["Australia", "Tasmania", "George Augustus Robinson, Wesleyan layman", "1829", "pro", "Disputed", 1, "A government 'conciliator' more than a missionary.", "Australian Dictionary of Biography"],
+["Australia", "Queensland", "German Gossner missionaries, Zion Hill (Nundah)", "1838", "pro", "Documented", 1, "Passionists on Stradbroke Island, 1843.", "Evans, A History of Queensland (2007)"],
+["Australia", "South Australia", "Christian Teichelmann and Clamor Schürmann, Dresden Lutherans", "1838", "pro", "Documented", 1, "", "Australian Dictionary of Biography"],
+["Australia", "Victoria", "Wesleyan mission at Buntingdale, Geelong", "1838", "pro", "Documented", 1, "", "Australian Dictionary of Biography, 'Tuckfield, Francis'"],
+["Australia", "Northern Territory", "Fr Angelo Confalonieri, Port Essington", "1846", "cat", "Documented", 1, "Lutherans at Hermannsburg, 1877.", "Australian Dictionary of Biography"]]);
+// build the tree; a node with no researched children gets one placeholder leaf
+const tree=CONT.map(c=>({...c,path:[],kids:REG.filter(r=>r.grp===c.name).map(r=>{
+  const ks=CTRY.filter(k=>k.grp===r.name).map(k=>{const ds=DIV.filter(x=>x.grp===k.name).map(x=>({...x,path:[c.name,r.name,k.name]}));return {...k,path:[c.name,r.name],kids:ds};});
+  return {...r,path:[c.name],kids:ks.length?ks:[{name:r.n?`${r.n} countries to research`:"No states",t:r.n?"todo":"none",ph:true}]};
+})}));
+const rows=n=>n.kids&&n.kids.length?n.kids.reduce((a,k)=>a+rows(k),0):1;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const all=[];
+function html(n,d){
+  const leaf=!n.kids||!n.kids.length,id=all.push(n)-1;
+  const cls=`blk d${d} t-${n.t}${leaf?" leaf":""}${n.conf==="Disputed"?" disp":""}`;
+  const lab=n.ph?`<span class="nm">${esc(n.name)}</span>`:`<span class="nm">${esc(n.name)}</span>${leaf&&d>1?`<span class="wh">${esc(n.who)}</span>`:""}`;
+  const b=n.ph?`<div class="${cls}">${lab}</div>`:`<button class="${cls}" data-i="${id}" aria-haspopup="dialog">${lab}</button>`;
+  return `<div class="node" style="--rows:${rows(n)}">${b}${leaf?"":`<div class="kids">${n.kids.map(k=>html(k,d+1)).join("")}</div>`}</div>`;
+}
+document.getElementById("chart").innerHTML=tree.map(c=>html(c,0)).join("");
+
+const cnt=k=>CTRY.filter(r=>r.t===k).length,done=CTRY.length;
+document.getElementById("tally").innerHTML=[["pre","pre-schism"],["cat","Catholic after 1054"],["pro","Protestant"],["orth","Orthodox"],["coe","Church of the East"]].map(([k,l])=>`<div style="--c:var(--${k})"><b>${cnt(k)}</b><span>${l}</span></div>`).join("");
+document.getElementById("legend").innerHTML=Object.entries(T).map(([k,l])=>`<span><i style="--c:var(--${k})"></i>${l}</span>`).join("")+`<span><i class="disp"></i>Disputed</span>`;
+
+const pop=document.getElementById("pop");let opener=null;
+function open(btn){
+  const n=all[+btn.dataset.i];opener=btn;
+  pop.innerHTML=`<button class="x" aria-label="Close">×</button><span class="pill t-${n.t}">${esc(T[n.t])}</span> <span class="pill q">${esc(n.conf)}</span><h3 id="pop-h">${esc(n.name)}</h3>${n.path.length?`<p class="path">${n.path.map(esc).join(" › ")}</p>`:""}<p class="who">${esc(n.who)}</p><p><b>${esc(n.date)}</b></p>${n.notes?`<p>${esc(n.notes)}</p>`:""}<p class="src">Sources: ${esc(n.src)}</p>`;
+  pop.hidden=false;
+  if(innerWidth>640){
+    const r=btn.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;
+    let x=r.right+8;if(x+pw>innerWidth-16)x=Math.max(16,r.left-pw-8);
+    let y=r.top;if(y+ph>innerHeight-16)y=Math.max(16,innerHeight-16-ph);
+    pop.style.left=(x+scrollX)+"px";pop.style.top=(y+scrollY)+"px";
+  }
+  pop.querySelector(".x").focus();
+}
+function close(){if(pop.hidden)return;pop.hidden=true;opener&&opener.focus();}
+document.getElementById("chart").addEventListener("click",e=>{const b=e.target.closest("button.blk");if(b){e.stopPropagation();open(b)}});
+pop.addEventListener("click",e=>{e.stopPropagation();if(e.target.closest(".x"))close()});
+document.addEventListener("click",()=>close());
+document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
+}
+</script>
+
+</body>
+</html>
